@@ -8860,6 +8860,14 @@ html body #loginGate .login-card, html body #accessBlocked .login-card{
 @media (prefers-reduced-motion: reduce){ #loginGate .login-card, #loginGate .login-card *{ animation:none !important; } }
 
 @media (max-width:480px){ #loginGate .login-card p.sub{ letter-spacing:.16em !important; font-size:10px !important; } html body #loginGate .login-card{ padding:26px 24px 22px !important; } }
+
+/* Phone: the Layout / Location switch and the unit counter sit under the drawing, not over it */
+@media (max-width:760px){
+  html[data-theme] .lay-stage .lay-modes{ top:auto !important; bottom:12px !important; left:50% !important; right:auto !important; transform:translateX(-50%) !important; }
+  html[data-theme] .lay-stage .lay-count{ top:auto !important; bottom:66px !important; left:50% !important; right:auto !important; transform:translateX(-50%); white-space:nowrap; }
+  .lay-stage:has(.lay-modes:not(:empty)) .lay-pan svg{ padding:8px 6px 112px !important; }
+  .lay-stage:has(.lay-modes:empty) .lay-pan svg{ padding:8px 6px 56px !important; }
+}
 </style>
 <script id="cxSceneScript">
 (function(){
