@@ -3141,7 +3141,7 @@ function render(){
       <td class="mono price-m2-cell" data-egp="${u.price_m2||0}">${fmtCur(u.price_m2)}</td>
       <td class="price price-cell" data-egp="${u.price||0}">${fmtCur(u.price)}</td>
       <td class="actions-cell"><div class="act-row">
-        ${u.cash_only ? `<span class="act-cash" title="Cash only — the 10% maintenance fee is calculated on the original price">Cash only · maintenance fee ${fmtCur(u.maintenance_fee)}</span>` : (featureOn('can_payment_plan') ? `<button class="act-btn act-plan" data-idx="${u.__idx}">Payment plan</button>` : '')}
+        ${u.cash_only ? `<span class="act-cash" title="Cash only — the 10% Main Fee is calculated on the original price">Cash only · Main Fee ${fmtCur(u.maintenance_fee)}</span>` : (featureOn('can_payment_plan') ? `<button class="act-btn act-plan" data-idx="${u.__idx}">Payment plan</button>` : '')}
         ${canLay(u) ? rowIcon('star-btn lay-btn act-ic', u.__idx, 'Layout', 'layout') : (canLoc(u) ? rowIcon('star-btn loc-btn act-ic', u.__idx, 'Location on the floor plan', 'pin') : '')}
         ${canHold() ? holdButtonHtml(u) : ''}
         <div class="row-more"><button class="act-ic more-btn" type="button" aria-haspopup="true" aria-expanded="false" title="More actions" aria-label="More actions"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
@@ -3222,7 +3222,7 @@ function openCompare(){
     ['Project', u=> `${u.project}${u.subtitle?' · '+u.subtitle:''}`],
     ['Unit', u=> u.unit_no], ...(colOn('unit_type') ? [['Type', u=> u.unit_type||'—']] : []), ...(colOn('floor') ? [['Floor', u=> u.floor||'—']] : []), ...(colOn('view') ? [['View', u=> u.view||'—']] : []),
     ...(colOn('area') ? [['Area (m²)', u=> u.area ?? '—', 'area', ba]] : []), ...(colOn('price_m2') ? [['Price / m²', u=> fmtCur(u.price_m2), 'price_m2', bm]] : []),
-    ...(colOn('price') ? [['Unit price', u=> fmtCur(u.price), 'price', bp]] : []), ...(colOn('price') && us.some(u=>u.cash_only) ? [['Maintenance fee (10%)', u=> u.cash_only ? fmtCur(u.maintenance_fee) : '—']] : []),
+    ...(colOn('price') ? [['Unit price', u=> fmtCur(u.price), 'price', bp]] : []), ...(colOn('price') && us.some(u=>u.cash_only) ? [['Main Fee (10%)', u=> u.cash_only ? fmtCur(u.maintenance_fee) : '—']] : []),
     ['Payment', u=> u.cash_only ? 'Cash only' : 'Installments available']
   ];
   let ov = document.getElementById('cmpOverlay');
@@ -3243,7 +3243,7 @@ function unitShareText(u){
     `Unit ${u.unit_no}${u.unit_type&&colOn('unit_type')?' · '+u.unit_type:''}${u.area&&colOn('area')?' · '+u.area+' m²':''}${u.floor&&colOn('floor')?' · Floor '+u.floor:''}${u.view&&colOn('view')?' · '+u.view:''}`];
   if(colOn('price')) lines.push(`💰 ${n(u.price)} EGP${u.price_m2&&colOn('price_m2')?'  ('+n(u.price_m2)+' EGP/m²)':''}`);
   else if(colOn('price_m2') && u.price_m2) lines.push(`💰 ${n(u.price_m2)} EGP/m²`);
-  if(u.cash_only && colOn('price')) lines.push(`💵 Cash only — maintenance fee ${n(u.maintenance_fee)} EGP`);
+  if(u.cash_only && colOn('price')) lines.push(`💵 Cash only — Main Fee ${n(u.maintenance_fee)} EGP`);
   lines.push('', 'Castello Development');
   return lines.join('\n');
 }
