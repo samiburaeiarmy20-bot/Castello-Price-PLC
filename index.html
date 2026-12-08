@@ -2765,7 +2765,7 @@ let state = { projects: new Set(PROJECTS.map(p=>p.key)), types: new Set(), view:
 function renderHeroLedger(){
   const el = document.getElementById('heroLedger');
   if(!el) return;
-  const units = UNITS.filter(u=>!u.archived);
+  const units = UNITS.filter(u=>!u.archived && !u.reserved);
   const cOn = k => { try{ return colOn(k); }catch(e){ return true; } };   // permissions are not set up yet on the very first render
   const esc = t => String(t).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const COL = { 'Atlantis PH1':'#d4b87a', 'Atlantis PH2':'#a8875a', 'Atlantis Commercial':'#7d7262', 'Storia Del Mare':'#5b7fb0', 'Oro Beach':'#e9c25a', 'Sea Breeze':'#3fa7b5' };
@@ -3127,13 +3127,13 @@ function render(){
     const key = unitKey(u);
     const held = isHeld(key);
     const isNew = isNewUnit(u);
-    const trClass = [held ? 'tr-held' : '', isNew ? 'tr-new' : ''].filter(Boolean).join(' ');
+    const trClass = [held ? 'tr-held' : '', isNew ? 'tr-new' : '', u.reserved ? 'tr-reserved' : ''].filter(Boolean).join(' ');
     return `
     <tr class="${trClass}">
       <td class="star-cell"></td>
       <td class="proj"><span class="proj-inner"><img src="${iconFor(u.sheet)}" alt="" data-sheet="${u.sheet}" data-icon="${u.sheet}"><span><span class="pj-name">${u.project}${isNew?'<span class="new-tag" title="Added in the last 48 hours">NEW</span>':''}${priceChangeTag(u)}${(u.archived && canArchiveUnit())?'<span class="archived-tag">Archived</span>':''}</span>${u.subtitle?`<span class="pj-sub">${u.subtitle}</span>`:''}</span></span></td>
       <td class="mono">${u.section||'—'}</td>
-      <td class="mono unit">${u.unit_no}${held && holdsMap[key] ? `<span class="held-by-you${isMineHold(holdsMap[key]) ? '' : ' other'}">${isMineHold(holdsMap[key]) ? 'Held by you' : (isAdminUser() ? 'Held by ' + String(holdsMap[key].heldBy || '').replace(/[<>&"]/g,'') : 'On hold')} · ${fmtLeft(holdLeftMs(holdsMap[key]))}</span>` : ''}</td>
+      <td class="mono unit">${u.unit_no}${u.reserved ? '<span class="rsv-tag" title="Reserved — not on the market. Shown only to you; never printed or exported.">Reserved</span>' : ''}${held && holdsMap[key] ? `<span class="held-by-you${isMineHold(holdsMap[key]) ? '' : ' other'}">${isMineHold(holdsMap[key]) ? 'Held by you' : (isAdminUser() ? 'Held by ' + String(holdsMap[key].heldBy || '').replace(/[<>&"]/g,'') : 'On hold')} · ${fmtLeft(holdLeftMs(holdsMap[key]))}</span>` : ''}</td>
       <td><span class="pill ${pillClass(u.unit_type)}">${u.unit_type||'—'}</span></td>
       <td class="mono">${u.floor||'—'}</td>
       <td class="mono">${u.view||'—'}</td>
@@ -3143,7 +3143,7 @@ function render(){
       <td class="actions-cell"><div class="act-row">
         ${u.cash_only ? `<span class="act-cash" title="Cash only — the 10% Main Fee is calculated on the original price">Cash only · Main Fee ${fmtCur(u.maintenance_fee)}</span>` : (featureOn('can_payment_plan') ? `<button class="act-btn act-plan" data-idx="${u.__idx}">Payment plan</button>` : '')}
         ${canLay(u) ? rowIcon('star-btn lay-btn act-ic', u.__idx, 'Layout', 'layout') : (canLoc(u) ? rowIcon('star-btn loc-btn act-ic', u.__idx, 'Location on the floor plan', 'pin') : '')}
-        ${canHold() ? holdButtonHtml(u) : ''}
+        ${canHold() && !u.reserved ? holdButtonHtml(u) : ''}
         <div class="row-more"><button class="act-ic more-btn" type="button" aria-haspopup="true" aria-expanded="false" title="More actions" aria-label="More actions"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
           <div class="more-pop" hidden>
             ${featureOn('can_shortlist') ? menuItem('star-btn'+(shortlist.has(u.__idx)?' active':''), u.__idx, shortlist.has(u.__idx)?'Remove from shortlist':'Add to shortlist', shortlist.has(u.__idx)?'starOn':'star') : ''}
@@ -3254,6 +3254,7 @@ function shareToast(msg){
 }
 async function shareUnit(u, btn){
   if(!u) return;
+  if(u.reserved){ alert('This unit is reserved — it can’t be shared with clients.'); return; }
   const text = unitShareText(u);
   try{ track('share_unit', unitLabelForTrack(u)); }catch(e){}
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -3301,6 +3302,7 @@ const PERM_SECTIONS = [
   { id:'pages', icon:'🧭', title:'Pages', desc:'Which pages appear in the top bar.', items:[
     { k:'can_project_map', l:'Project map', d:'Floor-by-floor map of every project' },
     { k:'can_view_unavailable', l:'Open unavailable units on the map', d:'Sold or reserved units can still be opened', parent:'can_project_map' },
+    { k:'can_see_reserved_list', l:'Reserved units in the price list', d:'Listed with a “Reserved” tag; never printed or exported' },
     { k:'can_view_analytics', col:true, l:'Analytics', d:'Team activity, inventory and sign-ins' },
     { k:'can_analytics_people', l:'Analytics per person', d:'Each salesperson’s own page', parent:'can_view_analytics' },
   ]},
@@ -3369,7 +3371,7 @@ const FEATURE_GROUPS = [
   ['Unit plans', '🏢', ['can_project_map','can_view_unavailable']],
   ['Download & print', '🖨', ['can_offer','can_offer_print','can_offer_currency','can_dl_layout','can_dl_masterplan','can_print_layout','can_print_masterplan','can_dl_colour','can_dl_black']]
 ];
-const FEATURE_DEFAULT_OFF = ['can_analytics_people','can_offer_currency','can_offer_print','can_unit_layout','can_project_map','can_unit_location','can_view_unavailable','can_dl_layout','can_dl_masterplan','can_dl_colour','can_dl_black','can_print_layout','can_print_masterplan','can_offer'];
+const FEATURE_DEFAULT_OFF = ['can_see_reserved_list','can_analytics_people','can_offer_currency','can_offer_print','can_unit_layout','can_project_map','can_unit_location','can_view_unavailable','can_dl_layout','can_dl_masterplan','can_dl_colour','can_dl_black','can_print_layout','can_print_masterplan','can_offer'];
 function featureDefault(k){ return !FEATURE_DEFAULT_OFF.includes(k); }
 function featureOn(k){ if(isAdminUser()) return true; const f = userPerms().features || {}; return k in f ? f[k] !== false : featureDefault(k); }
 function canViewReserved(){ const t = userPerms().title; return isAdminUser() || (!isTestUser() && (t === 'Sales Manager' || t === 'Sales Director')); }
@@ -3573,6 +3575,7 @@ async function loadLiveInventory(){
         price_changed_at: r.price_changed_at || null,
         list_price: r.list_price != null ? r.list_price : null,
         cash_only: !!r.cash_only,
+        reserved: r.status === 'reserved',
         maintenance_fee: r.maintenance_fee != null ? r.maintenance_fee : (r.price != null ? Math.round(r.price * 0.10) : null)
       };
     });
@@ -3584,6 +3587,7 @@ async function loadLiveInventory(){
     // the fresh unit list -- these numbers must never go stale.
     const aggByKey = {};
     newUnits.forEach(u=>{
+      if(u.reserved) return;   // reserved units are listed for some people but are not on the market
       if(!aggByKey[u.sheet]) aggByKey[u.sheet] = { total:0, prices:[], pricesM2:[] };
       const agg = aggByKey[u.sheet];
       agg.total++;
@@ -4411,6 +4415,7 @@ function offerChoices(u){
   return [...opts.map((o,i)=> [String(i), o.label, '']), ['cash', 'Cash payment', c.pct ? c.pct + '% off' : '']];
 }
 function openOfferMenu(u, b){
+  if(u && u.reserved){ alert('This unit is reserved — no client offer can be made for it.'); return; }
   let pop = document.getElementById('dlPop');
   if(pop){ const same = pop.dataset.for === 'of'; pop.remove(); if(same) return; }
   const ch = offerChoices(u), canPrint = featureOn('can_offer_print');
@@ -5355,7 +5360,7 @@ function renderPriceListPrintArea(projectKey){
     const tintBadge = mixWithWhite(accent, 0.85);
     const styleVars = `--pl-accent:${accent}; --pl-accent-dark:${accentDark}; --pl-tint:${tintLight}; --pl-tint-2:${tintLighter}; --pl-badge:${tintBadge};`;
 
-    const units = UNITS.filter(u=>u.sheet===p.key);
+    const units = UNITS.filter(u=>u.sheet===p.key && !u.reserved);
     html += `<div class="pricelist-section" style="${styleVars}${idx>0 ? ' page-break-before:always; padding-top:20px;' : ''}">`;
     html += `<div class="pricelist-header">
       <img class="print-logo" src="${LOGOS.company}">
@@ -5458,7 +5463,7 @@ function buildPriceListPages(projectKey){
   const st0 = PL_STYLE[projectKey]; if(!st0) return [];
   const st = { ...st0, cols: st0.cols.filter(c=> !PL_COL_PERM[c[0]] || colOn(PL_COL_PERM[c[0]])) };
   const proj = PROJECTS.find(p=>p.key===projectKey) || {};
-  const units = UNITS.filter(u=>u.sheet===projectKey && !u.archived);   // archived units never go on a client list
+  const units = UNITS.filter(u=>u.sheet===projectKey && !u.archived && !u.reserved);   // archived and reserved units never go on a client list
   if(!units.length) return [];
   const rows = units.map(plRowValues);
   const pm2s = rows.map((r,i)=> Number(String(r.pm2).replace(/,/g,''))).filter(n=>n>0);
@@ -6681,7 +6686,7 @@ async function downloadPriceListPdf(projectKey, filename, triggerBtn){
       const tintBadge = mixWithWhite(accent, 0.85);
       const styleVars = `--pl-accent:${accent}; --pl-accent-dark:${accentDark}; --pl-tint:${tintLight}; --pl-tint-2:${tintLighter}; --pl-badge:${tintBadge};`;
 
-      const units = UNITS.filter(u=>u.sheet===p.key);
+      const units = UNITS.filter(u=>u.sheet===p.key && !u.reserved);
       const headerHtml = `<div class="pricelist-header">
         <img class="print-logo" src="${LOGOS.company}">
         <div class="pricelist-tagline">Castello Development · Red Sea Collection</div>
@@ -8868,6 +8873,10 @@ html body #loginGate .login-card, html body #accessBlocked .login-card{
   .lay-stage:has(.lay-modes:not(:empty)) .lay-pan svg{ padding:8px 6px 112px !important; }
   .lay-stage:has(.lay-modes:empty) .lay-pan svg{ padding:8px 6px 56px !important; }
 }
+
+/* reserved units: listed for permitted people only, never on a printed/exported list */
+tbody tr.tr-reserved{ opacity:.78; background: rgba(140,150,220,0.06); }
+.rsv-tag{ font-size:9.5px; letter-spacing:0.08em; text-transform:uppercase; font-weight:700; color:#fff; background:#7b6fd6; border-radius:20px; padding:2px 8px; display:inline-block; margin-left:6px; vertical-align:middle; }
 </style>
 <script id="cxSceneScript">
 (function(){
