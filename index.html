@@ -4210,7 +4210,7 @@ function offerBrand(u){
       locPage:'atl_location.jpg',
       nextNote:'The location, payment schedule, layout and floor plan of this unit are on the next pages.',
       why: F => [['In the heart of Hurghada','Close to the Mamsha promenade'],['Everything within reach','Airport & Hadaba Road nearby'],['Resort-style living','Lagoon pools & palm courtyards'],
-                 ['Premium living','Classic arches & garden balconies'],(F.cashChoice ? ['Pay cash, save ' + F.cashPct + '%', 'Cash discount on the unit price'] : [(F.dpPct||20) + '% down payment', F.years ? `Then ${F.years} years of quarterly installments` : 'Flexible payment plans']),['Where you belong','A calm, gated resort community']] };
+                 ['Premium living','Classic arches & garden balconies'],(F.cashChoice ? ['Pay cash, save ' + F.cashPct + '%', 'Cash discount on the unit price'] : F.cashOnly ? ['One cash payment', 'No installments to follow'] : [(F.dpPct||20) + '% down payment', F.years ? `Then ${F.years} years of quarterly installments` : 'Flexible payment plans']),['Where you belong','A calm, gated resort community']] };
   }
   if(u && u.sheet === 'Oro Beach'){
     return { key:'oro', file:'Oro_Beach', hero:'oro_hero.jpg', heroPos:'center 30%', thumbs:['oro_1.jpg','oro_2.jpg','oro_3.jpg'],
@@ -4219,7 +4219,7 @@ function offerBrand(u){
       hotA:'#e0b94c', hotB:'#b38a22', hotBorder:'#ecd17f', hotBg:'#fbf4df', line:'#c9a227', hotText:'#9c7616', badge:'#b38a22', locPage:null,
       nextNote:'The payment schedule, layout and location of this unit are on the next pages.',
       why: F => [['Resort pool deck','Pools, loungers & palm gardens'],['Sea & pool views','Balconies facing the water'],['Shops & cafés downstairs','Everyday life at your door'],
-                 ['Contemporary design','Copper tones, glass & timber'],(F.cashChoice ? ['Pay cash, save ' + F.cashPct + '%', 'Cash discount on the unit price'] : [(F.dpPct||20) + '% down payment', `Then ${F.n} quarterly installments`]),['Dedicated parking','On-site parking for residents']] };
+                 ['Contemporary design','Copper tones, glass & timber'],(F.cashChoice ? ['Pay cash, save ' + F.cashPct + '%', 'Cash discount on the unit price'] : F.cashOnly ? ['One cash payment', 'No installments to follow'] : [(F.dpPct||20) + '% down payment', `Then ${F.n} quarterly installments`]),['Dedicated parking','On-site parking for residents']] };
   }
   return { key:'seabreeze', file:'Sea_Breeze', hero:'seaview.jpg', heroPos:'70% center', thumbs:['jacuzzi.jpg','pool.jpg','marina.jpg'],
     logo:'sb_white.png', logoH:66, logoH2:46, place:'SEA BREEZE RESORT · HURGHADA', tag:'Slow down. Stay awhile.',
@@ -4248,9 +4248,11 @@ function offerPageHtml(u, F, who, validUntil, stamp){
     : `<div style="display:flex;gap:10px">${card(F.dpPct + '%', 'Down payment<br>' + offerNum(F.dp) + ' EGP' + FX.br(F.dp))}${card(F.n, 'Quarterly installments<br>over ' + F.years + ' year' + (F.years === 1 ? '' : 's'))}${card(offerNum(F.q), 'Each installment<br>(EGP)' + FX.br(F.q), true)}${card(F.cashPct + '%', 'Cash discount<br>' + offerNum(F.cash) + ' EGP' + FX.br(F.cash))}</div>`;
   const badge = F.promo ? '5% LAUNCH DISCOUNT · BUILDING B · FIRST 20 UNITS ONLY' : F.cashChoice ? F.cashPct + '% CASH DISCOUNT' : (F.disc ? F.disc + '% DISCOUNT · ' + F.years + '-YEAR PLAN' : '');
   const shown = F.cashChoice ? F.cash : F.eff;
+  const hotPct = u.offer_pct || 0, hotWas = hotPct ? Math.round(F.price / (1 - hotPct/100)) : 0;
+  const hotPill = hotPct ? `<div style="display:inline-block;margin-top:8px;font-size:10px;font-weight:700;letter-spacing:.12em;color:#fff;background:#d6452f;padding:5px 12px 5px 10px;border-radius:20px;box-shadow:0 3px 12px rgba(214,69,47,.45);white-space:nowrap"><svg width="10" height="11" viewBox="0 0 24 24" style="vertical-align:-1px;margin-right:6px" fill="#fff"><path d="M13.5 1.5c.6 3.4-.9 5.4-2.4 7.1C9.5 10.4 8 12.1 8 15a4 4 0 0 0 8 0c0-1-.2-1.8-.6-2.6-.5 1-1.4 1.7-2.4 1.9.6-3.6-.2-7.4.5-12.8z"/></svg>HOT OFFER · ${hotPct}% SPECIAL DISCOUNT · YOU SAVE ${offerNum(hotWas - F.price)} EGP</div>` : '';
   const priceBlock = (F.promo || (F.cashChoice && F.cash !== F.price) || (!F.cashOnly && F.disc))
-    ? `<div style="font-size:11px;color:${BR.soft};text-decoration:line-through">${offerNum(F.price)} EGP</div><div style="font-family:Michroma;font-size:28px;color:#fff;margin-top:2px">${offerNum(shown)}<span style="font-family:Inter;font-size:12px;color:${BR.soft2};margin-left:6px">EGP</span></div>${FX.on ? `<div style="font-size:12.5px;color:${BR.soft2};margin-top:4px">≈ <b style="color:#fff;font-size:15px">${FX.f(shown)}</b> &nbsp;<span style="font-size:10px;letter-spacing:.08em">at ${offerNum(FX.rate)} EGP / ${FX.code}</span></div>` : ''}<div style="display:inline-block;margin-top:6px;font-size:9.5px;font-weight:700;letter-spacing:.12em;color:#fff;background:${BR.badge||'#e8832f'};padding:4px 10px;border-radius:20px">${badge}</div>`
-    : `<div style="font-family:Michroma;font-size:28px;color:#fff">${offerNum(F.price)}<span style="font-family:Inter;font-size:12px;color:${BR.soft2};margin-left:6px">EGP</span></div>${FX.on ? `<div style="font-size:12.5px;color:${BR.soft2};margin-top:4px">≈ <b style="color:#fff;font-size:15px">${FX.f(F.price === F.eff || F.cashOnly ? F.price : F.eff)}</b> &nbsp;<span style="font-size:10px;letter-spacing:.08em">at ${offerNum(FX.rate)} EGP / ${FX.code}</span></div>` : ''}`;
+    ? `<div style="font-size:11px;color:${BR.soft};text-decoration:line-through">${offerNum(hotPct ? hotWas : F.price)} EGP</div><div style="font-family:Michroma;font-size:28px;color:#fff;margin-top:2px">${offerNum(shown)}<span style="font-family:Inter;font-size:12px;color:${BR.soft2};margin-left:6px">EGP</span></div>${FX.on ? `<div style="font-size:12.5px;color:${BR.soft2};margin-top:4px">≈ <b style="color:#fff;font-size:15px">${FX.f(shown)}</b> &nbsp;<span style="font-size:10px;letter-spacing:.08em">at ${offerNum(FX.rate)} EGP / ${FX.code}</span></div>` : ''}<div style="display:inline-block;margin-top:6px;font-size:9.5px;font-weight:700;letter-spacing:.12em;color:#fff;background:${BR.badge||'#e8832f'};padding:4px 10px;border-radius:20px">${badge}</div>`
+    : `${hotPct ? `<div style="font-size:11px;color:${BR.soft};text-decoration:line-through">${offerNum(hotWas)} EGP</div>` : ''}<div style="font-family:Michroma;font-size:28px;color:#fff">${offerNum(F.price)}<span style="font-family:Inter;font-size:12px;color:${BR.soft2};margin-left:6px">EGP</span></div>${FX.on ? `<div style="font-size:12.5px;color:${BR.soft2};margin-top:4px">≈ <b style="color:#fff;font-size:15px">${FX.f(F.price === F.eff || F.cashOnly ? F.price : F.eff)}</b> &nbsp;<span style="font-size:10px;letter-spacing:.08em">at ${offerNum(FX.rate)} EGP / ${FX.code}</span></div>` : ''}`;
   const rows = F.cashChoice ? [['Unit price', offerNum(F.price) + ' EGP' + FX.tail(F.price)], ['Cash discount (' + F.cashPct + '%' + (F.promo ? ', after the 5% launch discount' : '') + ')', '− ' + offerNum(F.price - F.cash) + ' EGP' + FX.tail(F.price - F.cash)], ['Cash price, paid at contract', offerNum(F.cash) + ' EGP' + FX.tail(F.cash)], ['Maintenance (10%, at delivery)', offerNum(F.maint) + ' EGP' + FX.tail(F.maint)]]
     : F.cashOnly ? [['Cash price', offerNum(F.cash) + ' EGP' + FX.tail(F.cash)], ['Maintenance (10%, at delivery)', offerNum(F.maint) + ' EGP' + FX.tail(F.maint)]]
     : [[F.promo ? 'Price after 5% launch discount' : F.disc ? 'Price after ' + F.disc + '% discount (' + F.years + '-year plan)' : 'Unit price', offerNum(F.eff) + ' EGP' + FX.tail(F.eff)], ['Down payment (' + F.dpPct + '%) at contract', offerNum(F.dp) + ' EGP' + FX.tail(F.dp)],
@@ -4274,7 +4276,7 @@ function offerPageHtml(u, F, who, validUntil, stamp){
     <div style="flex:1;position:relative">
       <div style="background:${BR.dark};color:#fff;padding:30px 34px 28px">
         <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px">
-          <div><div style="font-size:10px;letter-spacing:.22em;color:${BR.soft};margin-bottom:6px">${F.cashOnly ? 'CASH PRICE' : F.disc && !F.promo ? 'PRICE ON THIS PLAN' : 'UNIT PRICE'}</div>${priceBlock}</div>
+          <div><div style="font-size:10px;letter-spacing:.22em;color:${BR.soft};margin-bottom:6px">${F.cashOnly ? 'CASH PRICE' : F.disc && !F.promo ? 'PRICE ON THIS PLAN' : 'UNIT PRICE'}</div>${priceBlock}${hotPill}</div>
           <div style="text-align:right;font-size:10px;color:${BR.soft};letter-spacing:.1em;line-height:1.6">OFFER VALID UNTIL<br><b style="color:#fff;font-size:12px;letter-spacing:.04em">${validUntil}</b></div></div>
         ${pay}</div>
       <div style="padding:24px 34px 0">
@@ -5448,7 +5450,7 @@ function plRowValues(u, i){
   const list = plListPrice(u);
   const pm2 = u.cash_only && u.area ? Math.round(list / u.area) : u.price_m2;
   return { seq:i+1, section:u.section||'', unit_no:u.unit_no, unit_type:u.unit_type||'', floor:u.floor||'', view:u.view||'',
-           area:(u.area ?? ''), pm2:fmt(pm2), price:fmt(list), cash: u.cash_only ? fmt(u.price) : '' };
+           area:(u.area ?? ''), pm2:fmt(pm2), price:fmt(list), cash: u.cash_only ? fmt(u.price) : '', hot: u.offer_pct || 0 };
 }
 
 // Sea Breeze sheet: payment plan + Building B launch offer, under the header.
@@ -5484,10 +5486,12 @@ function buildPriceListPages(projectKey){
   const footText = `${st.footer}   •   www.Castelloeg.com   •   Hotline 15423   •   Prices subject to change without prior notice   •   Date ${date}`;
 
   return chunks.map((chunk, pi) => {
-    const body = chunk.map(r => '<tr>' + st.cols.map(c=>{
+    const body = chunk.map(r => `<tr${r.hot ? ' class="plx-hotrow"' : ''}>` + st.cols.map(c=>{
       const k = c[0]; const cls = k==='seq' ? 'seq' : (k==='cash' && r.cash ? 'cash' : (moneyKeys.includes(k) ? 'money' : ''));
+      if(k==='unit_no' && r.hot) return `<td class="${cls}">${plEsc(r[k])}<span class="plx-hot">HOT −${plEsc(r.hot)}%</span></td>`;
       return `<td class="${cls}">${plEsc(r[k])}</td>`;
     }).join('') + '</tr>').join('');
+    const hotNote = chunk.some(r=>r.hot) ? `<div class="plx-hotnote"><span class="plx-hot">HOT</span> Hot offer — a special discount is already applied to the price shown.</div>` : '';
     let head = '';
     if(pi === 0){
       if(st.seabreeze){
@@ -5513,7 +5517,7 @@ function buildPriceListPages(projectKey){
     const pageNo = chunks.length > 1 ? `Page ${pi+1} of ${chunks.length}` : '';
     const vars = st.seabreeze ? '' : `--acc:${st.accent}; --pri:${st.primary};`;
     return `<div class="plx-page ${st.seabreeze ? 'plx-sb' : ''}${st.seabreeze && pi === 0 ? ' plx-sb-first' : ''}" style="${vars}">${head}
-      <table class="plx-table ${st.band ? 'plx-band' : ''}">${colgroup}${thead}<tbody>${body}</tbody></table>
+      <table class="plx-table ${st.band ? 'plx-band' : ''}">${colgroup}${thead}<tbody>${body}</tbody></table>${hotNote}
       <div class="plx-foot"><span>${plEsc(footText)}</span><span>${pageNo}</span></div></div>`;
   });
 }
@@ -8916,6 +8920,12 @@ html[data-theme][data-theme] .rsv-tag{ color:#7a5a26; }
 @media (prefers-reduced-motion: reduce){ .offer-tag{ animation:none; } }
 .price-cell.has-offer .was-price{ display:block; font-size:.72em; font-weight:500; opacity:.6; text-decoration:line-through; text-decoration-thickness:1.5px; line-height:1.1; margin-bottom:1px; }
 @media (max-width:760px){ .price-cell.has-offer{ display:flex !important; flex-direction:column; align-items:flex-end; justify-content:center; } .price-cell.has-offer .was-price{ display:block; font-size:.6em; margin:0 0 2px; } }
+
+/* hot offer on the exported price list */
+.plx-table tr.plx-hotrow td{ background:#FDEBE3 !important; color:#8E2A14; font-weight:700; border-color:#F2C2AE; }
+.plx-hot{ display:inline-block; margin-left:5px; padding:1px 6px; border-radius:9px; background:#D6452F; color:#fff; font-size:9.5px; font-weight:800; letter-spacing:.04em; vertical-align:1px; line-height:1.35; }
+.plx-hotnote{ position:absolute; left:24px; right:24px; bottom:40px; font-size:11px; color:#8E2A14; display:flex; align-items:center; gap:4px; }
+.plx-hotnote .plx-hot{ margin:0 4px 0 0; }
 </style>
 <script id="cxSceneScript">
 (function(){
