@@ -3133,13 +3133,13 @@ function render(){
       <td class="star-cell"></td>
       <td class="proj"><span class="proj-inner"><img src="${iconFor(u.sheet)}" alt="" data-sheet="${u.sheet}" data-icon="${u.sheet}"><span><span class="pj-name">${u.project}${isNew?'<span class="new-tag" title="Added in the last 48 hours">NEW</span>':''}${priceChangeTag(u)}${(u.archived && canArchiveUnit())?'<span class="archived-tag">Archived</span>':''}</span>${u.subtitle?`<span class="pj-sub">${u.subtitle}</span>`:''}</span></span></td>
       <td class="mono">${u.section||'—'}</td>
-      <td class="mono unit">${u.unit_no}${u.reserved ? '<span class="rsv-tag" title="Reserved — not on the market. Shown only to you; never printed or exported."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Reserved</span>' : ''}${held && holdsMap[key] ? `<span class="held-by-you${isMineHold(holdsMap[key]) ? '' : ' other'}">${isMineHold(holdsMap[key]) ? 'Held by you' : (isAdminUser() ? 'Held by ' + String(holdsMap[key].heldBy || '').replace(/[<>&"]/g,'') : 'On hold')} · ${fmtLeft(holdLeftMs(holdsMap[key]))}</span>` : ''}</td>
+      <td class="mono unit">${u.unit_no}${u.offer_pct ? offerTagHtml(u) : ''}${u.reserved ? '<span class="rsv-tag" title="Reserved — not on the market. Shown only to you; never printed or exported."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Reserved</span>' : ''}${held && holdsMap[key] ? `<span class="held-by-you${isMineHold(holdsMap[key]) ? '' : ' other'}">${isMineHold(holdsMap[key]) ? 'Held by you' : (isAdminUser() ? 'Held by ' + String(holdsMap[key].heldBy || '').replace(/[<>&"]/g,'') : 'On hold')} · ${fmtLeft(holdLeftMs(holdsMap[key]))}</span>` : ''}</td>
       <td><span class="pill ${pillClass(u.unit_type)}">${u.unit_type||'—'}</span></td>
       <td class="mono">${u.floor||'—'}</td>
       <td class="mono">${u.view||'—'}</td>
       <td class="mono">${u.area ?? '—'}</td>
       <td class="mono price-m2-cell" data-egp="${u.price_m2||0}">${fmtCur(u.price_m2)}</td>
-      <td class="price price-cell" data-egp="${u.price||0}">${fmtCur(u.price)}</td>
+      <td class="price price-cell${u.offer_pct ? ' has-offer' : ''}" data-egp="${u.price||0}">${u.offer_pct ? `<span class="was-price" title="Price before the ${u.offer_pct}% discount">${fmtCur(Math.round(u.price/(1-u.offer_pct/100)))}</span>` : ''}${fmtCur(u.price)}</td>
       <td class="actions-cell"><div class="act-row">
         ${u.cash_only ? `<span class="act-cash" title="Cash only — the 10% Main Fee is calculated on the original price">Cash only · Main Fee ${fmtCur(u.maintenance_fee)}</span>` : (featureOn('can_payment_plan') ? `<button class="act-btn act-plan" data-idx="${u.__idx}">Payment plan</button>` : '')}
         ${canLay(u) ? rowIcon('star-btn lay-btn act-ic', u.__idx, 'Layout', 'layout') : (canLoc(u) ? rowIcon('star-btn loc-btn act-ic', u.__idx, 'Location on the floor plan', 'pin') : '')}
@@ -3432,6 +3432,10 @@ function isHeld(key){
 // sync only at that moment, so a unit that's simply still on sale won't
 // re-trigger it.
 const NEW_UNIT_HOURS = 48;
+function offerTagHtml(u){
+  const lbl = u.offer_label || 'Special offer';
+  return `<span class="offer-tag" title="${lbl}: ${u.offer_pct}% off — was ${fmtCur(Math.round(u.price/(1-u.offer_pct/100)))}, now ${fmtCur(u.price)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 1.5c.6 3.4-.9 5.4-2.4 7.1C9.5 10.4 8 12.1 8 15a4 4 0 0 0 8 0c0-1-.2-1.8-.6-2.6-.5 1-1.4 1.7-2.4 1.9.6-3.6-.2-7.4.5-12.8z"/></svg>${lbl} · ${u.offer_pct}% off</span>`;
+}
 function priceChangeTag(u){
   if(!featureOn('can_price_tags') || !u.price_changed_at || u.prev_price == null || isNewUnit(u)) return '';
   const t = new Date(u.price_changed_at).getTime();
@@ -3576,6 +3580,8 @@ async function loadLiveInventory(){
         list_price: r.list_price != null ? r.list_price : null,
         cash_only: !!r.cash_only,
         reserved: r.status === 'reserved',
+        offer_pct: r.offer_pct != null && Number(r.offer_pct) > 0 && Number(r.offer_pct) < 90 ? Number(r.offer_pct) : null,
+        offer_label: r.offer_label ? cleanTxt(String(r.offer_label)).slice(0,24) : null,
         maintenance_fee: r.maintenance_fee != null ? r.maintenance_fee : (r.price != null ? Math.round(r.price * 0.10) : null)
       };
     });
@@ -8894,6 +8900,22 @@ html[data-theme] .table-scroll #tbody tr.tr-reserved td.proj{ box-shadow: inset 
 }
 .rsv-tag svg{ width:11px; height:11px; flex:none; }
 html[data-theme][data-theme] .rsv-tag{ color:#7a5a26; }
+
+/* special discount / hot offer */
+.offer-tag{
+  display:inline-flex; align-items:center; gap:5px; margin-left:8px; vertical-align:middle; white-space:nowrap;
+  padding:3px 10px 3px 7px; border-radius:999px;
+  font-family:'Playfair Display', Georgia, serif; font-style:italic; font-weight:600; font-size:11.5px; letter-spacing:.02em;
+  color:#fff; background:linear-gradient(135deg,#e8743b 0%,#d6452f 55%,#b8322a 100%);
+  border:1px solid rgba(255,255,255,.25);
+  box-shadow:0 1px 0 rgba(255,255,255,.35) inset, 0 3px 10px rgba(214,69,47,.35);
+  animation: offerGlow 2.6s ease-in-out infinite;
+}
+.offer-tag svg{ width:12px; height:12px; flex:none; }
+@keyframes offerGlow{ 0%,100%{ box-shadow:0 1px 0 rgba(255,255,255,.35) inset, 0 3px 10px rgba(214,69,47,.30);} 50%{ box-shadow:0 1px 0 rgba(255,255,255,.35) inset, 0 3px 16px rgba(214,69,47,.55);} }
+@media (prefers-reduced-motion: reduce){ .offer-tag{ animation:none; } }
+.price-cell.has-offer .was-price{ display:block; font-size:.72em; font-weight:500; opacity:.6; text-decoration:line-through; text-decoration-thickness:1.5px; line-height:1.1; margin-bottom:1px; }
+@media (max-width:760px){ .price-cell.has-offer{ display:flex !important; flex-direction:column; align-items:flex-end; justify-content:center; } .price-cell.has-offer .was-price{ display:block; font-size:.6em; margin:0 0 2px; } }
 </style>
 <script id="cxSceneScript">
 (function(){
