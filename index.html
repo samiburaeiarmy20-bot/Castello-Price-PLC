@@ -2826,7 +2826,7 @@ function planSummary(key){
 }
 function renderProjectSeals(){
 // photos on the development cards (the Gold Atelier theme shows them)
-const SEAL_PHOTOS = { 'Sea Breeze':'seaview.jpg', 'Atlantis PH1':'atl_hero.jpg', 'Atlantis PH2':'atl_2.jpg', 'Oro Beach':'oro_hero.jpg' };
+const SEAL_PHOTOS = { 'Sea Breeze':'seaview.jpg', 'Atlantis PH1':'atl_hero.jpg', 'Atlantis PH2':'atl_2.jpg', 'Oro Beach':'oro_hero.jpg', 'Atlantis Commercial':'atc_hero.jpg' };
 const sealRow = document.getElementById('sealRow');
 sealRow.innerHTML = PROJECTS.map(p => `
   <div class="seal active${SEAL_PHOTOS[p.key] ? ' has-photo' : ''}" data-key="${p.key}">
@@ -4179,7 +4179,7 @@ async function masterCanvas(u, mode){
 
 /* ================= CLIENT OFFER (per unit): offer page + layout + location ================= */
 const OFFER_BASE = 'offer/';
-const OFFER_SHEETS = ['Sea Breeze','Atlantis PH1','Atlantis PH2','Oro Beach'];
+const OFFER_SHEETS = ['Sea Breeze','Atlantis PH1','Atlantis PH2','Oro Beach','Atlantis Commercial'];
 const CASTELLO_SITE = 'https://www.castelloeg.com';
 let offerFontsReady = null;
 function offerFonts(){
@@ -4217,6 +4217,21 @@ function offerFigures(u, choice){
 }
 // Look and wording of the client offer, per project
 function offerBrand(u){
+  if(u && u.sheet === 'Atlantis Commercial'){
+    const t = String(u.unit_type||'').toLowerCase(), office = /office/.test(t) && t !== 'office/shop' ? true : t === 'office/shop' ? null : false;
+    const thumbs = office === true ? ['atc_1.jpg','atc_hero.jpg','atc_3.jpg'] : office === null ? ['atc_1.jpg','atc_2.jpg','atc_3.jpg'] : ['atc_2.jpg','atc_4.jpg','atc_3.jpg'];
+    return { key:'atlantis', file:'Atlantis_Commercial', hero:'atc_hero.jpg', heroPos:'center 55%', thumbs,
+      logo:'atl_white.png', logoH:44, logoH2:34, place:'ATLANTIS COMMERCIAL · HURGHADA',
+      tag: office === true ? 'Work where life happens.' : 'Your address at the heart of Atlantis.',
+      dark:'#3a2417', darker:'#271810', rgb:'39,24,16', soft:'#c9b49a', soft2:'#e6d6c0', tagCol:'#f1dfc4', factsCol:'#efe4d6',
+      hotA:'#e7bb72', hotB:'#b9853d', hotBorder:'#efce93', hotBg:'#fbf1e2', line:'#c4924d', hotText:'#a8732b',
+      locPage:'atl_location.jpg',
+      nextNote:'The location, payment schedule, layout and floor plan of this unit are on the next pages.',
+      why: F => [['Prime location','At the heart of Atlantis, Hurghada'],['A ready audience','Residents and resort guests every day'],
+                 [office === true ? 'Offices from 40 m²' : 'Spaces from 40 m²', 'Shops, offices and administration units'],['Lively surroundings','Cafés, gym and the lagoon promenade'],
+                 (F.cashChoice ? ['Pay cash, save ' + F.cashPct + '%', 'Cash discount on the unit price'] : F.cashOnly ? ['One cash payment', 'No installments to follow'] : [(F.dpPct||20) + '% down payment', F.years ? `Then ${F.years} years of quarterly installments` : 'Flexible payment plans']),
+                 ['Directly from the developer','Castello Development']] };
+  }
   if(u && (u.sheet === 'Atlantis PH1' || u.sheet === 'Atlantis PH2')){
     const ph = u.sheet === 'Atlantis PH1' ? 'Phase One' : 'Phase Two', bld = u.sheet === 'Atlantis PH2' ? 'C' : (psk(u) || '').replace('Atlantis ','');
     return { key:'atlantis', file:'Atlantis', hero:'atl_hero.jpg', heroPos:'center 40%', thumbs:['atl_1.jpg','atl_2.jpg','atl_3.jpg'],
@@ -4255,13 +4270,13 @@ function offerLocationHtml(u, stamp){
 function offerPageHtml(u, F, who, validUntil, stamp){
   const BR = offerBrand(u), FX = offerFX();
   const B = OFFER_BASE, lbl = dispNo(u), uw = unitWord(u).toUpperCase(), shop = uw !== 'UNIT';
-  const facts = [u.unit_type, u.area ? u.area + ' m²' : '', u.floor ? (String(u.floor).match(/^\d|Ground/i) ? u.floor + ' floor' : u.floor) : '', u.view].filter(Boolean);
+  const facts = [u.unit_type, u.area ? u.area + ' m²' : '', u.floor ? (String(u.floor).match(/^\d|Ground/i) ? String(u.floor).replace(/^0(?=Ground)/i,'') + ' floor' : u.floor) : '', u.view].filter(Boolean);
   const card = (big, small, hot) => `<div style="flex:1;border:1px solid ${hot?BR.hotBorder:'rgba(255,255,255,.18)'};border-radius:12px;padding:18px 8px;text-align:center;background:${hot?`linear-gradient(160deg,${BR.hotA},${BR.hotB})`:'rgba(255,255,255,.06)'}"><div style="font-family:Michroma;font-size:19px;color:#fff;line-height:1.1;white-space:nowrap">${big}</div><div style="font-size:9px;letter-spacing:.11em;text-transform:uppercase;color:${hot?'#fff':BR.soft2};margin-top:7px;line-height:1.4">${small}</div></div>`;
   const pay = F.cashChoice
     ? `<div style="display:flex;gap:10px">${card(F.cashPct + '%', 'Cash discount<br>you save ' + offerNum(F.price - F.cash) + ' EGP' + FX.br(F.price - F.cash))}${card(offerNum(F.cash), 'Cash price (EGP)<br>paid at contract' + FX.br(F.cash), true)}${card(offerNum(F.maint), 'Maintenance (10%)<br>at delivery' + FX.br(F.maint))}</div>`
     : F.cashOnly
     ? `<div style="display:flex;gap:10px">${card(offerNum(F.cash), 'Cash price (EGP)' + FX.br(F.cash))}${card(offerNum(F.maint), 'Maintenance (10%)' + FX.br(F.maint))}</div>`
-    : `<div style="display:flex;gap:10px">${card(F.dpPct + '%', 'Down payment<br>' + offerNum(F.dp) + ' EGP' + FX.br(F.dp))}${card(F.n, 'Quarterly installments<br>over ' + F.years + ' year' + (F.years === 1 ? '' : 's'))}${card(offerNum(F.q), 'Each installment<br>(EGP)' + FX.br(F.q), true)}${card(F.cashPct + '%', 'Cash discount<br>' + offerNum(F.cash) + ' EGP' + FX.br(F.cash))}</div>`;
+    : `<div style="display:flex;gap:10px">${card(F.dpPct + '%', 'Down payment<br>' + offerNum(F.dp) + ' EGP' + FX.br(F.dp))}${card(F.n, 'Quarterly installments<br>over ' + F.years + ' year' + (F.years === 1 ? '' : 's'))}${card(offerNum(F.q), 'Each installment<br>(EGP)' + FX.br(F.q), true)}${F.cashPct ? card(F.cashPct + '%', 'Cash discount<br>' + offerNum(F.cash) + ' EGP' + FX.br(F.cash)) : card(offerNum(F.maint), 'Maintenance (10%)<br>at delivery' + FX.br(F.maint))}</div>`;
   const badge = F.promo ? '5% LAUNCH DISCOUNT · BUILDING B · FIRST 20 UNITS ONLY' : F.cashChoice ? F.cashPct + '% CASH DISCOUNT' : (F.disc ? F.disc + '% DISCOUNT · ' + F.years + '-YEAR PLAN' : '');
   const shown = F.cashChoice ? F.cash : F.eff;
   const hotPct = u.offer_pct || 0, hotWas = hotPct ? Math.round(F.price / (1 - hotPct/100)) : 0;
@@ -4273,7 +4288,7 @@ function offerPageHtml(u, F, who, validUntil, stamp){
     : F.cashOnly ? [['Cash price', offerNum(F.cash) + ' EGP' + FX.tail(F.cash)], ['Maintenance (10%, at delivery)', offerNum(F.maint) + ' EGP' + FX.tail(F.maint)]]
     : [[F.promo ? 'Price after 5% launch discount' : F.disc ? 'Price after ' + F.disc + '% discount (' + F.years + '-year plan)' : 'Unit price', offerNum(F.eff) + ' EGP' + FX.tail(F.eff)], ['Down payment (' + F.dpPct + '%) at contract', offerNum(F.dp) + ' EGP' + FX.tail(F.dp)],
        [F.n + ' quarterly installments', offerNum(F.q) + ' EGP each' + FX.tail(F.q)], ['Maintenance (10%' + (F.promo ? ' of discounted price' : '') + ', at delivery)', offerNum(F.maint) + ' EGP' + FX.tail(F.maint)],
-       ['Or pay cash (' + F.cashPct + '% off' + (F.promo ? ' the discounted price' : '') + ')', offerNum(F.cash) + ' EGP' + FX.tail(F.cash)]];
+       ...(F.cashPct ? [['Or pay cash (' + F.cashPct + '% off' + (F.promo ? ' the discounted price' : '') + ')', offerNum(F.cash) + ' EGP' + FX.tail(F.cash)]] : [])];
   const why = BR.why(F);
   return `<div style="width:1123px;height:794px;background:#fff;font-family:Inter,Arial,sans-serif;color:#1d2b36;position:relative;overflow:hidden;display:flex">
     <div style="width:430px;height:794px;position:relative;flex:none">
@@ -4322,7 +4337,7 @@ function offerPlansHtml(u, lay, loc, stamp){
   if(loc) parts.push(panel('UNIT LOCATION', (f === 0 ? 'Ground floor' : pmOrd(f) + ' floor') + ' master plan', loc, lay ? W - lw : W + 18));
   return `<div style="width:1123px;height:794px;background:#fff;font-family:Inter,Arial,sans-serif;position:relative;overflow:hidden">
     <div style="height:70px;background:${BR.dark};display:flex;align-items:center;justify-content:space-between;padding:0 34px;color:#fff">
-      <div><div style="font-family:Michroma;font-size:20px">UNIT ${lbl}</div><div style="font-size:10.5px;color:${BR.soft2};margin-top:4px">${sub}</div></div>
+      <div><div style="font-family:Michroma;font-size:20px">${unitWord(u).toUpperCase()} ${lbl}</div><div style="font-size:10.5px;color:${BR.soft2};margin-top:4px">${sub}</div></div>
       <img src="${OFFER_BASE}${BR.logo}" data-link="${CASTELLO_SITE}" style="height:${BR.logoH2}px"></div>
     <div style="position:absolute;left:34px;right:34px;top:90px;height:${H}px;display:flex;gap:18px">${parts.join('')}</div>
     <div style="position:absolute;left:34px;right:34px;bottom:14px;display:flex;justify-content:space-between;font-size:8.5px;color:#8a96a0"><span>${stamp}</span><span>Layout and location are indicative only. Final areas and finishes as per the contract.</span></div>
@@ -4343,12 +4358,12 @@ function offerScheduleHtml(u, F, stamp){
   const cell = (l, v, hot) => `<div style="flex:1;padding:12px 16px;border-radius:10px;background:${hot?BR.hotBg:'#f6f0e7'};border:1px solid ${hot?BR.hotBorder:'#e6ddd0'}"><div style="font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#6c7a86">${l}</div><div style="font-family:Michroma;font-size:15px;color:${hot?BR.hotText:BR.dark};margin-top:6px;white-space:nowrap">${v}</div></div>`;
   return `<div style="width:1123px;height:794px;background:#fff;font-family:Inter,Arial,sans-serif;position:relative;overflow:hidden">
     <div style="height:70px;background:${BR.dark};display:flex;align-items:center;justify-content:space-between;padding:0 34px;color:#fff">
-      <div><div style="font-family:Michroma;font-size:20px">UNIT ${lbl} · PAYMENT PLAN</div><div style="font-size:10.5px;color:${BR.soft2};margin-top:4px">${F.dpPct}% down payment · ${F.n} quarterly installments over ${F.years} year${F.years === 1 ? '' : 's'}${F.promo ? ' · 5% launch discount' : F.disc ? ' · ' + F.disc + '% discount' : ''}</div></div>
+      <div><div style="font-family:Michroma;font-size:20px">${unitWord(u).toUpperCase()} ${lbl} · PAYMENT PLAN</div><div style="font-size:10.5px;color:${BR.soft2};margin-top:4px">${F.dpPct}% down payment · ${F.n} quarterly installments over ${F.years} year${F.years === 1 ? '' : 's'}${F.promo ? ' · 5% launch discount' : F.disc ? ' · ' + F.disc + '% discount' : ''}</div></div>
       <img src="${OFFER_BASE}${BR.logo}" data-link="${CASTELLO_SITE}" style="height:${BR.logoH2}px"></div>
     <div style="padding:20px 34px 0">
       <div style="display:flex;gap:12px">${cell(F.promo ? 'Price after 5% discount' : F.disc ? 'Price after ' + F.disc + '% discount' : 'Unit price', offerNum(F.eff) + ' EGP' + (FX.on ? '<div style="font-family:Inter;font-size:11px;color:#8a7a6a;margin-top:3px">≈ ' + FX.f(F.eff) + '</div>' : ''))}${cell('Down payment (' + F.dpPct + '%)', offerNum(dp) + ' EGP' + (FX.on ? '<div style="font-family:Inter;font-size:11px;color:#8a7a6a;margin-top:3px">≈ ' + FX.f(dp) + '</div>' : ''))}${cell('Quarterly installment', offerNum(base) + ' EGP' + (FX.on ? '<div style="font-family:Inter;font-size:11px;color:#8a7a6a;margin-top:3px">≈ ' + FX.f(base) + '</div>' : ''), true)}${cell('Maintenance (10%, at delivery)', offerNum(F.maint) + ' EGP' + (FX.on ? '<div style="font-family:Inter;font-size:11px;color:#8a7a6a;margin-top:3px">≈ ' + FX.f(F.maint) + '</div>' : ''))}</div>
       <div style="display:flex;gap:28px;margin-top:20px"><div style="flex:1">${table(rows.slice(0, half))}</div><div style="flex:1">${table(rows.slice(half))}</div></div>
-      <div style="margin-top:12px;font-size:10.5px;color:${BR.dark};text-align:right">Total: <b>${offerNum(total)} EGP</b>${FX.on ? ' (≈ ' + FX.f(total) + ')' : ''} &nbsp;·&nbsp; Or pay cash: <b>${offerNum(F.cash)} EGP</b>${FX.on ? ' (≈ ' + FX.f(F.cash) + ')' : ''} (${F.cashPct}% off${F.promo ? ' the discounted price' : ''})</div></div>
+      <div style="margin-top:12px;font-size:10.5px;color:${BR.dark};text-align:right">Total: <b>${offerNum(total)} EGP</b>${FX.on ? ' (≈ ' + FX.f(total) + ')' : ''} ${F.cashPct ? `&nbsp;·&nbsp; Or pay cash: <b>${offerNum(F.cash)} EGP</b>${FX.on ? ' (≈ ' + FX.f(F.cash) + ')' : ''} (${F.cashPct}% off${F.promo ? ' the discounted price' : ''})` : ''}</div></div>
     <div style="position:absolute;left:34px;right:34px;bottom:14px;display:flex;justify-content:space-between;font-size:8.5px;color:#8a96a0"><span>${stamp}</span><span>${FX.note}Dates assume a contract signed today. The maintenance fee is paid separately at delivery.</span></div>
   </div>`;
 }
