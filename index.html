@@ -3789,7 +3789,7 @@ function layoutKeyFor(u){
   return (S && lay) ? S.keyFor(u, lay) : null;
 }
 function layMetaFor(u){ const k = layoutKeyFor(u), lay = u && planLay(psk(u)); return (k && lay && lay[k]) || {}; }
-function layUrl(u, key){ return planSet(psk(u)).layouts + key + '.svg?v=20261231f'; }
+function layUrl(u, key){ return planSet(psk(u)).layouts + key + '.svg?v=20261231g'; }
 function sbLayoutKey(u, LAYOUT_MANIFEST){
   const m = String(u.unit_no||'').trim().toUpperCase().match(/^([A-Z])(\d)(\d{2})$/);
   if(!m) return null;
@@ -3877,7 +3877,7 @@ function floorOf(u){
   const i = pmIndex(psk(u))[normNo(u.unit_no)];
   return i ? String(i.plan != null ? i.plan : i.floor) : null;
 }
-function floorUrl(u, f){ return planSet(psk(u)).floors + 'F' + f + '.svg?v=20261231f'; }
+function floorUrl(u, f){ return planSet(psk(u)).floors + 'F' + f + '.svg?v=20261231g'; }
 function canLay(u){ return !!layoutKeyFor(u) && canProjPlan(u.sheet, 'layout'); }
 function canLoc(u){ return floorOf(u) != null && canProjPlan(u.sheet, 'location'); }
 let layMode = 'layout';
@@ -4055,7 +4055,7 @@ document.getElementById('layModes').addEventListener('click', e=>{ const b = e.t
 //      in CAD colours (as drawn, on the dark CAD background) or plain black on white paper.
 const DL_STYLE = {
   black:  { bg:'#ffffff', ink:'#000000', style:'.cs{fill:#000;opacity:.12}.co,.ch,.cc,.cw{stroke:#000 !important}text{fill:#000 !important}.ft text{fill:#888 !important}', stamp:[110,110,110] },
-  colour: { bg:'#1e232b', ink:'#ffffff', style:'.cs{opacity:.35}.ft text{fill:#9aa3ad !important}', stamp:[170,175,182] }
+  colour: { bg:'#1e232b', ink:'#ffffff', style:'.cs{opacity:.35}[stroke="#000"]{stroke:#e8e4da}.cu{opacity:.06}.ft text{fill:#9aa3ad !important}', stamp:[170,175,182] }
 };
 function dlStamp(){
   const who = sessionStorage.getItem('castelloFullName') || currentAgentName() || 'Unknown';
@@ -4148,7 +4148,7 @@ async function layoutCanvas(u, mode, H){
   if(!layoutCache[ck]){ const r = await fetch(layUrl(u, key), { cache:'no-cache' }); if(!r.ok) throw new Error('missing'); layoutCache[ck] = await r.text(); }
   const vb = (layoutCache[ck].match(/viewBox="([^"]+)"/) || [,'0 0 10 10'])[1].split(/\s+/).map(Number);
   H = H || 3300; const W = Math.round(H * vb[2] / vb[3]), st = DL_STYLE[mode];
-  const style = `<style>.co{stroke-width:.02}.ch{stroke-width:.012}.cc{stroke-width:.03}.cw{stroke-width:.035}text{font-family:Arial,Helvetica,sans-serif}${st.style}</style>`;
+  const style = `<style>.co{stroke-width:.02}.ch{stroke-width:.012}.cc{stroke-width:.03}.cw{stroke-width:.035}.cb{stroke-width:.06}text{font-family:Arial,Helvetica,sans-serif}${st.style}</style>`;
   const svg = layoutCache[ck].replace(/<svg([^>]*)>/, `<svg$1 width="${W}" height="${H}">${style}`);
   return svgToCanvas(svg, vb, W, H, st.bg);
 }
@@ -4170,7 +4170,7 @@ async function masterCanvas(u, mode){
         <text y="-.1" font-family="Arial" font-weight="700" font-size="1.25" fill="${hl}" text-anchor="middle">${label}</text>
         <text y=".95" font-family="Arial" font-size=".7" fill="${mode==='colour'?'#cfd5dc':'#444'}" text-anchor="middle">${sub}</text></g>`;
     }
-    const style = `<style>.co{stroke-width:.035}.ch{stroke-width:.02}.cw{stroke-width:.07}text{font-family:Arial,Helvetica,sans-serif}.ft text{font-size:.75px;font-weight:600;text-anchor:middle}${st.style}</style>`;
+    const style = `<style>.co{stroke-width:.035}.ch{stroke-width:.02}.cw{stroke-width:.07}.cb{stroke-width:.09}text{font-family:Arial,Helvetica,sans-serif}.ft text{font-size:.75px;font-weight:600;text-anchor:middle}${st.style}</style>`;
     let svg = floorCache[fk].replace(/<svg([^>]*)>/, `<svg$1 width="${W}" height="${H}">${style}`);
     svg = svg.replace(new RegExp(`<text([^>]*)>${label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}</text>`), '');
     svg = svg.replace(/<g class="ft">/, `<g class="mk">${mark}</g><g class="ft">`);
