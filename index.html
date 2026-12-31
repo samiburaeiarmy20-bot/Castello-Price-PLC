@@ -3789,7 +3789,7 @@ function layoutKeyFor(u){
   return (S && lay) ? S.keyFor(u, lay) : null;
 }
 function layMetaFor(u){ const k = layoutKeyFor(u), lay = u && planLay(psk(u)); return (k && lay && lay[k]) || {}; }
-function layUrl(u, key){ return planSet(psk(u)).layouts + key + '.svg?v=20261231b'; }
+function layUrl(u, key){ return planSet(psk(u)).layouts + key + '.svg?v=20261231c'; }
 function sbLayoutKey(u, LAYOUT_MANIFEST){
   const m = String(u.unit_no||'').trim().toUpperCase().match(/^([A-Z])(\d)(\d{2})$/);
   if(!m) return null;
@@ -3877,7 +3877,7 @@ function floorOf(u){
   const i = pmIndex(psk(u))[normNo(u.unit_no)];
   return i ? String(i.plan != null ? i.plan : i.floor) : null;
 }
-function floorUrl(u, f){ return planSet(psk(u)).floors + 'F' + f + '.svg?v=20261231b'; }
+function floorUrl(u, f){ return planSet(psk(u)).floors + 'F' + f + '.svg?v=20261231c'; }
 function canLay(u){ return !!layoutKeyFor(u) && canProjPlan(u.sheet, 'layout'); }
 function canLoc(u){ return floorOf(u) != null && canProjPlan(u.sheet, 'location'); }
 let layMode = 'layout';
