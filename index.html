@@ -3789,13 +3789,14 @@ function layoutKeyFor(u){
   return (S && lay) ? S.keyFor(u, lay) : null;
 }
 function layMetaFor(u){ const k = layoutKeyFor(u), lay = u && planLay(psk(u)); return (k && lay && lay[k]) || {}; }
-function layUrl(u, key){ return planSet(psk(u)).layouts + key + '.svg?v=20261231g'; }
+function layUrl(u, key){ return planSet(psk(u)).layouts + key + '.svg?v=20270102a'; }
 function sbLayoutKey(u, LAYOUT_MANIFEST){
   const m = String(u.unit_no||'').trim().toUpperCase().match(/^([A-Z])(\d)(\d{2})$/);
   if(!m) return null;
   const [, b, f, n] = m;
   if(Number(f) < 1) return null;   // ground floor has its own plans (not in the layouts file)
-  const key = (b === 'D' && Number(f) >= 2 && Number(n) >= 10 && Number(n) <= 13) ? `D2${n}` : `${b}1${n}`;
+  // floors 2-5 repeat the 2nd-floor drawing where it differs from the 1st: all of Building C, and D10-D13
+  const key = ((b === 'C' && Number(f) >= 2) || (b === 'D' && Number(f) >= 2 && Number(n) >= 10 && Number(n) <= 13)) ? `${b}2${n}` : `${b}1${n}`;
   return LAYOUT_MANIFEST[key] ? key : null;
 }
 async function loadLayoutManifest(){
@@ -3877,7 +3878,7 @@ function floorOf(u){
   const i = pmIndex(psk(u))[normNo(u.unit_no)];
   return i ? String(i.plan != null ? i.plan : i.floor) : null;
 }
-function floorUrl(u, f){ return planSet(psk(u)).floors + 'F' + f + '.svg?v=20261231g'; }
+function floorUrl(u, f){ return planSet(psk(u)).floors + 'F' + f + '.svg?v=20270102a'; }
 function canLay(u){ return !!layoutKeyFor(u) && canProjPlan(u.sheet, 'layout'); }
 function canLoc(u){ return floorOf(u) != null && canProjPlan(u.sheet, 'location'); }
 let layMode = 'layout';
@@ -4054,7 +4055,7 @@ document.getElementById('layModes').addEventListener('click', e=>{ const b = e.t
 // ---- Downloads: unit layout (A4 portrait) and master plan with the unit marked (A4 landscape),
 //      in CAD colours (as drawn, on the dark CAD background) or plain black on white paper.
 const DL_STYLE = {
-  black:  { bg:'#ffffff', ink:'#000000', style:'.cs{fill:#000;opacity:.12}.co,.ch,.cc,.cw{stroke:#000 !important}text{fill:#000 !important}.ft text{fill:#888 !important}', stamp:[110,110,110] },
+  black:  { bg:'#ffffff', ink:'#000000', style:'.cs{fill:#000;opacity:.12}.co,.ch,.cc,.cw,.cb{stroke:#000 !important}text{fill:#000 !important}.ft text{fill:#888 !important}', stamp:[110,110,110] },
   colour: { bg:'#1e232b', ink:'#ffffff', style:'.cs{opacity:.35}[stroke="#000"]{stroke:#e8e4da}.cu{opacity:.06}.ft text{fill:#9aa3ad !important}', stamp:[170,175,182] }
 };
 function dlStamp(){
